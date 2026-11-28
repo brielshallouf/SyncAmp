@@ -18,6 +18,11 @@ icacls "$env:ProgramData\SyncAmp"
 icacls "$env:ProgramData\SyncAmp\api.token"
 Get-Content "$env:ProgramData\SyncAmp\grants"
 
+Section 'the default "see my profiles" option really ran'
+$cfgShown = (& "$app\syncamp.exe" config show) -join "`n"
+$cfgShown
+if ($cfgShown -notmatch [regex]::Escape('.syncrify')) { throw 'the watch-my-profiles default did not add the profile folder' }
+
 Section 'point it at a real profile and a client, restart'
 New-Item -ItemType Directory "$env:USERPROFILE\.syncrify" -Force | Out-Null
 Set-Content "$env:USERPROFILE\.syncrify\Demo.syncrify" '<p><schedulerDays>127</schedulerDays></p>'

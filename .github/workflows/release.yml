@@ -20,6 +20,7 @@ jobs:
     permissions:
       contents: write   # only this job may create the release
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: syncamp-binaries
@@ -38,5 +39,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          cd release && rm -f SHA256SUMS && sha256sum * > SHA256SUMS && cd ..
-          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag
+          bash tools/package-release.sh release publish
+          gh release create "$TAG" publish/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag

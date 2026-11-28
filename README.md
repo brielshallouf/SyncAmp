@@ -17,22 +17,17 @@ SyncAmp is independent of Synametrics. It does **not** reimplement the Syncrify 
 
 | Your system | Download | What you get |
 |---|---|---|
-| **Windows** 10 / 11 (64-bit) | [**SyncAmp-Setup.exe**](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/SyncAmp-Setup.exe) | **One installer** for everything: the background service, the app (tray icon + its own window), start at login, a Start-menu entry, and a clean uninstall |
+| **Windows** 10 / 11 (64-bit) | [**SyncAmp-Setup.exe**](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/SyncAmp-Setup.exe) | **The only Windows file you need.** It installs the background service and the app (tray icon + its own window), starts them, sets start at login, adds a Start-menu entry, and uninstalls cleanly |
 | **macOS** 14+ | [**SyncAmp-macos.zip**](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/SyncAmp-macos.zip) | **One app.** It carries its own background service and sets it up the first time you open it |
-| **Linux / servers** | [syncamp-linux-amd64](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-linux-amd64) · [ARM64](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-linux-arm64) | One command-line program that is also the service. Optional desktop icon: [syncamp-app-linux-amd64](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-app-linux-amd64) |
+| **Linux / servers** | [syncamp-linux-amd64.tar.gz](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-linux-amd64.tar.gz) · [ARM64](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-linux-arm64.tar.gz) | The command-line program (which is also the service). The x86-64 file also includes the optional desktop icon |
 
-The newest build is always here (rebuilt on every push); numbered versions are on the [Releases page](https://github.com/brielshallouf/SyncAmp/releases), and once one exists the same file names work under `.../releases/latest/download/`. Each release has a `SHA256SUMS` file. The programs are **not code-signed**, so Windows SmartScreen and macOS Gatekeeper warn on first run ([how to proceed](docs/GETTING-STARTED.md#first-run-warnings)).
-
-<details><summary>Portable / advanced files</summary>
-
-[syncamp-windows-amd64.exe](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-windows-amd64.exe) · [ARM64](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-windows-arm64.exe) (service + CLI only) · [syncamp-app-windows-amd64.exe](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-app-windows-amd64.exe) (the app alone) · macOS command line: [Apple Silicon](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-darwin-arm64) · [Intel](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-darwin-amd64). You do not need these if you use the installer or the Mac app.
-</details>
+The newest build is always here (rebuilt on every push); numbered versions are on the [Releases page](https://github.com/brielshallouf/SyncAmp/releases), and once one exists the same file names work under `.../releases/latest/download/`. Each release has a `SHA256SUMS` file. The programs are **not code-signed**, so Windows SmartScreen and macOS Gatekeeper warn on first run ([how to proceed](docs/GETTING-STARTED.md#first-run-warnings)). Building from source (`make dist`) also gives you the individual programs.
 
 ## Quick start
 
-- **Windows:** run `SyncAmp-Setup.exe`, then click the SyncAmp icon next to the clock. That's all: no sign-in, no second download. *(If your Syncrify profiles are in your user folder, tick "Let SyncAmp see my Syncrify profiles" in the installer; see [why it is a choice](docs/GETTING-STARTED.md#windows).)*
+- **Windows:** run `SyncAmp-Setup.exe`, then click the SyncAmp icon next to the clock. That's all: no sign-in, no second download. The installer lets SyncAmp see the Syncrify profiles in your user folder by default ([what that means, and how to turn it off](docs/GETTING-STARTED.md#windows)).
 - **macOS:** unzip `SyncAmp-macos.zip`, drag **SyncAmp** to Applications, open it (right-click → Open the first time).
-- **Linux / servers:** `sudo install -m 0755 syncamp-linux-amd64 /usr/local/bin/syncamp && sudo syncamp install && sudo syncamp start && syncamp status`
+- **Linux / servers:** `tar xzf syncamp-linux-amd64.tar.gz && sudo install -m 0755 syncamp /usr/local/bin/ && sudo syncamp install && sudo syncamp start && syncamp status`
 
 **[Step-by-step guide for each system, with troubleshooting →](docs/GETTING-STARTED.md)**
 
@@ -176,6 +171,6 @@ All shipped binaries (Windows/Linux × amd64/arm64) scan clean with `govulncheck
 - **macOS:** the Swift app is compiled and unit-tested on a real macOS runner in CI and published as `SyncAmp-macos.zip`, but nobody has opened it on a desktop yet: first-launch service setup, the login item and Syncrify's macOS install paths are unverified.
 - **Not verified:** how the Windows window *looks* on real hardware (rounded corners, placement beside a top/left/right taskbar, high-DPI), the tray icon's left-click opening it (CI opens the window directly), the hardened systemd unit (no systemd in the sandbox), and anything against a live Syncrify client or server. The messages SyncAmp matches come from the product's own resource strings, but whether the console client prints them to stdout is unknown, and the profile XML element names beyond `schedulerDays` are still unknown, so SyncAmp still uses `defaultTimes` for time of day. See [docs/SYNCRIFY-NOTES.md](docs/SYNCRIFY-NOTES.md).
 - **Overdue/observed signals are lightly validated:** unit-tested, and log-watching is tested against the product's own message strings with synthetic logs, but neither has seen a real client log. If your Syncrify client already runs its own schedule, leave SyncAmp in `monitor` mode.
-- **A choice, not a bug:** a fresh Windows install runs as SYSTEM and cannot see profiles in your user folder until you opt in (installer checkbox or `syncamp watch FOLDER`), because a Syncrify profile can run scripts. See [SECURITY.md](SECURITY.md).
+- **A trade-off you can see and undo:** the Windows installer lets SyncAmp watch the Syncrify profiles in your user folder by default (so the app is not empty). The service runs as SYSTEM and a Syncrify profile can run scripts, so on a shared PC untick it, or run `syncamp unwatch FOLDER`; `syncamp doctor` always says when it is on. See [SECURITY.md](SECURITY.md).
 - Slots missed while the service was *stopped* are not replayed (only sleep/late ticks are).
 - Not implemented: code signing, restore verification. Out of scope by design: Syncrify server administration.

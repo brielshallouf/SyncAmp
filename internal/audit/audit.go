@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/brielshallouf/syncamp/internal/auth"
 	"github.com/brielshallouf/syncamp/internal/config"
@@ -99,6 +100,14 @@ func Check(cfgPath string, cfg config.Config) []Finding {
 		}
 		if !found {
 			add(Warn, "logWatch is on but no client logs folder was found next to your profiles; set logDirs. (Experimental: the client's log layout is unverified.)")
+		}
+	}
+	if platform.IsWindows() {
+		for _, d := range cfg.ProfileDirs {
+			if strings.Contains(strings.ToLower(filepath.ToSlash(d)), "/users/") {
+				add(Info, "watching %s, a folder inside a user profile. Syncrify profiles can run scripts and the service runs as SYSTEM, so anything running as that user could start a script as SYSTEM. That is fine on a personal PC; on a shared PC run: syncamp unwatch \"%s\"", d, d)
+				break
+			}
 		}
 	}
 	known := map[string]bool{}

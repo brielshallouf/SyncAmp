@@ -40,10 +40,10 @@ Source: "..\..\README.md";   DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\SECURITY.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Tasks]
-; Off by default on purpose: the background service runs as SYSTEM and a Syncrify profile can run scripts,
-; so watching a folder YOU can write to lets anything running as you start a script as SYSTEM.
-; Tick it on a personal PC where you accept that, or use `syncamp watch FOLDER` later.
-Name: "watchprofiles"; Description: "Let SyncAmp see my Syncrify profiles in {%USERPROFILE}\.syncrify (personal PC)"; GroupDescription: "Syncrify profiles:"; Flags: unchecked
+; ON by default (the owner chose this). The trade-off, stated plainly in the description: the background
+; service runs as SYSTEM and a Syncrify profile can run scripts, so a folder YOU can write to lets
+; anything running as you start a script as SYSTEM. Untick on shared or managed PCs.
+Name: "watchprofiles"; Description: "Let SyncAmp see my Syncrify profiles in {%USERPROFILE}\.syncrify (fine on a personal PC; untick on a shared PC)"; GroupDescription: "Syncrify profiles:"
 
 [Icons]
 Name: "{autoprograms}\SyncAmp"; Filename: "{app}\{#AppExe}"

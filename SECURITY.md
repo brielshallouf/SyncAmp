@@ -36,7 +36,7 @@ The app runs as the ordinary logged-in user and talks to the service only throug
 - **Native window ≠ browser:** WebView2 uses a private data folder under `%LOCALAPPDATA%\SyncAmp`, the window has no address bar, and the page loads no remote content.
 
 ## Windows profile folders (read this)
-*The installer's "Let SyncAmp see my Syncrify profiles" checkbox and `syncamp watch FOLDER` are option 2 below, and are **off / not done by default** for this reason.*
+*The installer's "Let SyncAmp see my Syncrify profiles" checkbox and `syncamp watch FOLDER` are option 2 below. The checkbox is **on by default** because the owner chose convenience on a personal PC; untick it (or `syncamp unwatch`) on shared PCs. `syncamp doctor` notes whenever such a folder is watched.*
 
 Windows cannot drop privileges per profile the way the Linux build does. Syncrify stores profiles in the *interactive user's* `%USERPROFILE%\.syncrify`, while a LocalSystem service's own home is elsewhere. Pick one:
 

@@ -17,21 +17,21 @@ not manage the Syncrify server.
 
 **1. Run the installer.** Download **`SyncAmp-Setup.exe`** from the [Releases page](https://github.com/brielshallouf/SyncAmp/releases) (open the *Latest development build* entry) and run it. Windows will show a SmartScreen warning because the file is not code-signed: click **More info → Run anyway** ([details](#first-run-warnings)). Say **Yes** to the administrator prompt: it is needed to register the background service.
 
-**2. Make one choice.** The installer has a single checkbox, *"Let SyncAmp see my Syncrify profiles in `C:\Users\you\.syncrify`"*. It is **off by default** on purpose:
+**2. One option, already ticked.** The installer has a checkbox, *"Let SyncAmp see my Syncrify profiles in `C:\Users\you\.syncrify`"*. It is **on by default**, so the app has something to show straight away. What it means:
 
-- The background service runs as `SYSTEM`, and a Syncrify profile can run scripts. If SyncAmp watches a folder that *you* can write to, anything running as you could plant a profile and have `SYSTEM` run it.
-- **Tick it** on a personal PC where only you use the machine and the Syncrify client keeps its profiles in your user folder (the usual case), and you accept that trade.
-- **Leave it off** if you are unsure; the app tells you when it can't see any profiles, and you can turn it on later (below).
+- The background service runs as `SYSTEM`, and a Syncrify profile can run scripts. Watching a folder that *you* can write to means anything running as you could plant a profile and have `SYSTEM` run it.
+- On a **personal PC** where you use the Syncrify client yourself, that is a reasonable trade, and it is why the box is ticked.
+- On a **shared or managed PC**, **untick it**. You can also remove it later: `syncamp unwatch "C:\Users\you\.syncrify"`. `syncamp doctor` always tells you when a folder like this is watched.
 
 **3. Click the SyncAmp icon next to the clock** (it may be under the **^** overflow arrow; drag it out to keep it visible). The app opens its own window beside the taskbar. That's it: no sign-in, no second download. The installer also starts SyncAmp at every login.
 
 > **How does it open without a password?** The installer gives the account that ran it read access to just two small files the service publishes (its access key and address). Any other account on the PC needs an administrator to run `syncamp grant THEIR_ACCOUNT` first.
 
-**Later: tell SyncAmp about profiles or the client.** In an **Administrator** PowerShell (the command-line program lives in `C:\Program Files\SyncAmp`):
+**Later: change which profiles or client SyncAmp uses.** In an **Administrator** PowerShell (the command-line program lives in `C:\Program Files\SyncAmp`):
 
 ```powershell
 cd "C:\Program Files\SyncAmp"
-.\syncamp.exe watch "C:\Users\you\.syncrify"                       # same as the checkbox
+.\syncamp.exe watch "C:\Users\you\.syncrify"                       # same as the checkbox (unwatch removes it)
 .\syncamp.exe config set clientPath "C:\Program Files\Syncrify Client\SyncrifyClient.exe"
 .\syncamp.exe doctor                                                # tells you anything else to fix
 .\syncamp.exe status
@@ -40,7 +40,7 @@ cd "C:\Program Files\SyncAmp"
 Not sure where your profiles are? `Get-ChildItem C:\Users -Recurse -Filter *.syncrify -ErrorAction SilentlyContinue`.
 Prefer the service to run as you instead (so no folder needs trusting)? Press `Win+R`, run `services.msc`, open **SyncAmp → Properties → Log On → This account**, enter an *administrator* account and its password, and restart the service.
 
-**For IT / scripted installs:** `SyncAmp-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` (add `/TASKS="watchprofiles"` for the profile checkbox).
+**For IT / scripted installs:** `SyncAmp-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` (the profile option is on by default; use `/MERGETASKS="!watchprofiles"` to turn it off).
 
 **Uninstall:** *Settings → Apps → SyncAmp → Uninstall*. It stops and removes the service and the login entry, and asks whether to delete your settings and history.
 
@@ -67,7 +67,8 @@ Terminal users: the command-line program is inside the app, e.g. `/Applications/
 You do not need the tray or any desktop. Everything works from the command line.
 
 ```bash
-sudo install -m 0755 syncamp-linux-amd64 /usr/local/bin/syncamp     # use -arm64 on ARM
+tar xzf syncamp-linux-amd64.tar.gz                       # use the arm64 file on ARM
+sudo install -m 0755 syncamp /usr/local/bin/syncamp
 sudo syncamp install        # creates /var/lib/syncamp (root-only) and a hardened systemd unit
 sudo syncamp doctor
 sudo syncamp start
@@ -86,7 +87,7 @@ sudo syncamp status
   Zabbix or a shell script can use it directly. `syncamp status -json` is machine-readable and
   `syncamp backup -wait NAME` blocks and fails the script if the backup fails.
 - **Logs:** `journalctl -u SyncAmp` and `/var/lib/syncamp/syncamp.log`.
-- **Desktop icon (optional):** run `syncamp-app-linux-amd64` as your normal user (and `syncamp-app autostart on` to start it at login). It shows a status icon with a native menu (status, *Back up all now*, *Quit*) and needs a desktop that supports status-notifier icons (GNOME needs the AppIndicator extension). `sudo syncamp install` grants the account that ran it access, using POSIX ACLs (the `acl` package must be installed); otherwise run `sudo syncamp grant YOUR_USER`.
+- **Desktop icon (optional):** run `syncamp-app` (it is in the x86-64 tarball) as your normal user (and `syncamp-app autostart on` to start it at login). It shows a status icon with a native menu (status, *Back up all now*, *Quit*) and needs a desktop that supports status-notifier icons (GNOME needs the AppIndicator extension). `sudo syncamp install` grants the account that ran it access, using POSIX ACLs (the `acl` package must be installed); otherwise run `sudo syncamp grant YOUR_USER`.
 
 ---
 
