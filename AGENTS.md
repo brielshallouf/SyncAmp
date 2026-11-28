@@ -37,13 +37,14 @@ weaken or delete a test just to get green.
 - The installer's "Let SyncAmp see my Syncrify profiles" option is **on by default**, with the trade-off stated in its text and in `doctor`.
 - Default mode is **monitor** (the Syncrify client schedules itself). `scheduler` mode is opt-in.
 - Modern, supported dependencies only; releases are checked with `govulncheck`.
+- **Running tests is optional for now** (until the owner gives Codex a build environment). Writing and updating tests with each change is still expected; it is only *running* them that is not required. The test suite and the guardrails stay in the repo and are enforced whenever someone does run them.
 - **No automatic builds.** CI and the rolling build are manual (`workflow_dispatch`); a release happens only when a version tag is pushed. Enforced by `TestNoWorkflowRunsAutomatically`.
 
 ## Feature requests
 Requests arrive as GitHub issues (the *Feature request* form). Before building one:
 1. **Scope check:** is it about the Syncrify client on this machine? Server administration is out of scope: say so and stop.
 2. **Does it touch an owner decision or a rule above?** (one download per system, no browser, safe defaults, no automatic builds, etc.) If yes, do not implement it; write the conflict in the issue and ask the owner.
-3. Otherwise: add tests first or alongside, keep the change small, update the docs, run `make check`, and link the issue in the pull request.
+3. Otherwise: add tests first or alongside, keep the change small, update the docs, run `make check` if your environment can (otherwise say you could not), and link the issue in the pull request.
 
 ## Layout
 `cmd/syncamp` service + CLI · `cmd/syncamp-app` desktop app · `internal/core` engine · `internal/api` local API ·
@@ -52,7 +53,7 @@ Requests arrive as GitHub issues (the *Feature request* form). Before building o
 smoke test · `tools/` packaging and screenshot scripts · `docs/` guides.
 
 ## How to work
-1. `make check` before you push (vet for all three OSes + the full race-enabled test suite). The GitHub workflows are **manual only** (the owner turned automatic builds off to save money), so this local check is your safety net. Before publishing a release, run the `ci` workflow once from the Actions tab.
+1. **Running the checks is optional for now.** Some assistants (for example Codex) have no build environment until the owner sets one up, so you are *not* required to run tests. If your environment has Go, `make check` is still the best safety net: run it. If it does not, **say plainly that you did not run it**, and never claim tests pass when you did not run them. The GitHub workflows are manual only (the owner turned automatic builds off to save money); a person can run the `ci` workflow from the Actions tab before a release.
 2. Change code, tests and docs **together**. A user-visible change updates `README.md` / `docs/GETTING-STARTED.md`; a release-file change updates `tools/package-release.sh` and the README table.
 3. Prefer a small, focused change. Do not refactor unrelated code in the same change.
 4. Never put secrets in config files, logs, test output or commit messages. Profiles and logs are untrusted input.
@@ -64,7 +65,7 @@ Nothing builds by itself. To publish a version: `git tag v0.1.1 && git push orig
 To refresh the rolling "nightly" pre-release or run the full checks without a release: GitHub → Actions → pick **nightly** or **ci** → **Run workflow** (the button appears once these workflow files are on `main`).
 The README's download links currently point at the existing `nightly` pre-release, which stays as it was last built until someone refreshes it. After the first numbered release, switch them to `releases/latest/download/<file>`.
 
-## Commands
+## Commands (when your environment has Go)
 ```
 make check        # vet (linux/windows/darwin) + go test -race ./...
 make cover        # coverage summary
