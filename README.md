@@ -21,7 +21,7 @@ SyncAmp is independent of Synametrics. It does **not** reimplement the Syncrify 
 | **macOS** 14+ | [**SyncAmp-macos.zip**](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/SyncAmp-macos.zip) | **One app.** It carries its own background service and sets it up the first time you open it |
 | **Linux / servers** | [syncamp-linux-amd64.tar.gz](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-linux-amd64.tar.gz) · [ARM64](https://github.com/brielshallouf/SyncAmp/releases/download/nightly/syncamp-linux-arm64.tar.gz) | The command-line program (which is also the service). The x86-64 file also includes the optional desktop icon |
 
-The newest build is always here (rebuilt on every push); numbered versions are on the [Releases page](https://github.com/brielshallouf/SyncAmp/releases), and once one exists the same file names work under `.../releases/latest/download/`. Each release has a `SHA256SUMS` file. The programs are **not code-signed**, so Windows SmartScreen and macOS Gatekeeper warn on first run ([how to proceed](docs/GETTING-STARTED.md#first-run-warnings)). Building from source (`make dist`) also gives you the individual programs.
+These files come from the most recent build that was published. **Builds no longer run automatically**; one is made only when the owner publishes a version (see [Releasing](AGENTS.md#releasing)). Numbered versions are on the [Releases page](https://github.com/brielshallouf/SyncAmp/releases), and once one exists the same file names work under `.../releases/latest/download/`. Each release has a `SHA256SUMS` file. The programs are **not code-signed**, so Windows SmartScreen and macOS Gatekeeper warn on first run ([how to proceed](docs/GETTING-STARTED.md#first-run-warnings)). Building from source (`make dist`) also gives you the individual programs.
 
 ## Quick start
 
@@ -30,6 +30,10 @@ The newest build is always here (rebuilt on every push); numbered versions are o
 - **Linux / servers:** `tar xzf syncamp-linux-amd64.tar.gz && sudo install -m 0755 syncamp /usr/local/bin/ && sudo syncamp install && sudo syncamp start && syncamp status`
 
 **[Step-by-step guide for each system, with troubleshooting →](docs/GETTING-STARTED.md)**
+
+## Feature requests and bug reports
+
+Use **[Issues → New issue](https://github.com/brielshallouf/SyncAmp/issues/new/choose)** and pick *Feature request* or *Bug report*; each is a short form. SyncAmp is a client-side companion, so requests about administering a Syncrify *server* are out of scope. For bugs, `syncamp doctor` and `syncamp status` output (safe to share) helps most.
 
 ## Two modes
 
@@ -162,11 +166,11 @@ Backups are sensitive, so the service is locked down by default: loopback-only A
 | `github.com/godbus/dbus/v5` | v5.2.4 | transitive (tray); was 5.1.0 from 2022 |
 | `golang.org/x/sys` | v0.50.0 | transitive; was 11 months old |
 
-All shipped binaries (Windows/Linux × amd64/arm64) scan clean with `govulncheck -mode=binary` (`make vuln`). CI re-scans weekly, and Dependabot proposes updates. `make dist` writes `dist/SHA256SUMS`; binaries are static (`CGO_ENABLED=0`) and built with `-trimpath`.
+All shipped binaries (Windows/Linux × amd64/arm64) scan clean with `govulncheck -mode=binary` (`make vuln`). Run `make vuln` to re-scan (builds and scans are no longer scheduled), and Dependabot still proposes dependency updates. `make dist` writes `dist/SHA256SUMS`; binaries are static (`CGO_ENABLED=0`) and built with `-trimpath`.
 
 ## Status / limitations
 
-- **Verified on a real Windows machine in CI, on every build:** the installer installs, the service runs, the access grant is applied, `doctor` and `status` work, the app's own window opens and renders live data through the bridge with no sign-in, and the uninstaller removes everything. Process-tree kill on timeout and the folder lockdown (ACLs) are also tested there. Nothing is published unless this passes.
+- **Verified on a real Windows machine whenever the build workflow is run** (it is manual now), most recently before the last release: the installer installs, the service runs, the access grant is applied, `doctor` and `status` work, the app's own window opens and renders live data through the bridge with no sign-in, and the uninstaller removes everything. Process-tree kill on timeout and the folder lockdown (ACLs) are also tested there. Nothing is published unless this passes.
 - **Verified on Linux:** unit tests incl. the race detector; end-to-end with a stub client (CLI, exit codes, token auth, symlink refusal, redaction, privilege drop to the profile owner, refusal of a world-writable client, fail-closed config); vulnerability scans of all binaries.
 - **macOS:** the Swift app is compiled and unit-tested on a real macOS runner in CI and published as `SyncAmp-macos.zip`, but nobody has opened it on a desktop yet: first-launch service setup, the login item and Syncrify's macOS install paths are unverified.
 - **Not verified:** how the Windows window *looks* on real hardware (rounded corners, placement beside a top/left/right taskbar, high-DPI), the tray icon's left-click opening it (CI opens the window directly), the hardened systemd unit (no systemd in the sandbox), and anything against a live Syncrify client or server. The messages SyncAmp matches come from the product's own resource strings, but whether the console client prints them to stdout is unknown, and the profile XML element names beyond `schedulerDays` are still unknown, so SyncAmp still uses `defaultTimes` for time of day. See [docs/SYNCRIFY-NOTES.md](docs/SYNCRIFY-NOTES.md).

@@ -1,0 +1,47 @@
+name: Feature request
+description: Suggest something SyncAmp should do
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! SyncAmp is a **client-side companion for Syncrify backups**: it runs on each machine being backed up
+        and watches that machine's Syncrify client. It does **not** manage a Syncrify server, so requests about server
+        administration (users, quotas, storage) are out of scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the situation, not the solution. What happened, or what do you wish you could see or do?
+      placeholder: "e.g. I only notice a failed backup days later."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like SyncAmp to do?
+      placeholder: "e.g. Show a red badge on the tray icon and send me a message."
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Which systems does this matter for?
+      multiple: true
+      options: [Windows, macOS, Linux (desktop), Linux or other headless server]
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead? (optional)
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This is about the Syncrify client on this machine, not Syncrify server administration.
+          required: true
+        - label: I searched the existing issues and did not find this request.
+          required: true

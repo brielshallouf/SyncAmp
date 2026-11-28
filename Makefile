@@ -4,7 +4,17 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 GOFLAGS_REL := -trimpath
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: test vuln build dist clean
+.PHONY: test check cover vuln build dist clean
+# check = what CI runs and what AGENTS.md asks for before every push.
+check:
+	go vet ./...
+	GOOS=windows go vet ./...
+	GOOS=darwin go vet ./...
+	go test -race -count=1 ./...
+
+cover:
+	go test -count=1 -coverprofile=cover.out ./... && go tool cover -func=cover.out | tail -1
+
 test:
 	go vet ./... && go test -race ./...
 

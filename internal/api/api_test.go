@@ -283,3 +283,48 @@ func TestProofEndpoint(t *testing.T) {
 		t.Errorf("host guard: %d", c)
 	}
 }
+
+// Guardrail: every route in api.go must demand the access key, except a short list that is
+// public ON PURPOSE. The routes are discovered from the source, so a route added later without
+// the auth wrapper fails this test instead of silently becoming an open door.
+func TestEveryAPIRouteRequiresAuthUnlessDeliberatelyPublic(t *testing.T) {
+	public := map[string]bool{
+		"GET /api/summary": true, // {overall, summary} only: lets the unprivileged tray show a colour
+		"GET /api/proof":   true, // proves the service holds the key; reveals nothing
+	}
+	src, err := os.ReadFile("api.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes := regexp.MustCompile(`mux\.HandleFunc\("(GET|POST) (/api/[^"]*)"`).FindAllStringSubmatch(string(src), -1)
+	if len(routes) < 8 {
+		t.Fatalf("expected to discover the API routes in api.go, found %d (did the registration style change?)", len(routes))
+	}
+	h := Handler(newEngine(t), tok)
+	seenPublic := map[string]bool{}
+	for _, m := range routes {
+		key := m[1] + " " + m[2]
+		path := strings.ReplaceAll(m[2], "{name}", "x")
+		if public[key] {
+			seenPublic[key] = true
+			continue
+		}
+		var rec *httptest.ResponseRecorder
+		if m[1] == "POST" {
+			rec = post(h, path, `{}`, "")
+		} else {
+			rec = do(h, "GET", path, "127.0.0.1:1", "")
+		}
+		if rec.Code != 401 {
+			t.Errorf("%s answered %d without the access key: protected routes must return 401 (wrap the handler in protected(...))", key, rec.Code)
+		}
+		if wrong := do(h, m[1], path, "127.0.0.1:1", "not-the-key"); wrong.Code != 401 {
+			t.Errorf("%s accepted a wrong key (%d)", key, wrong.Code)
+		}
+	}
+	for k := range public {
+		if !seenPublic[k] {
+			t.Errorf("the public allow-list names %q but api.go no longer has that route: remove it from the list", k)
+		}
+	}
+}

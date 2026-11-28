@@ -1,9 +1,9 @@
 name: ci
+# Manual only (Actions tab > ci > Run workflow). It no longer runs on every push, pull request or on a
+# schedule, on the owner's instruction to stop automatic builds. Run `make check` locally instead.
 on:
-  push:
-  pull_request:
-  schedule:
-    - cron: "17 5 * * 1"   # weekly: new advisories can appear without any code change
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
@@ -18,6 +18,11 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
+      - name: Vet the other platforms too (catches code that only breaks on Windows or macOS)
+        if: runner.os == 'Linux'
+        run: |
+          GOOS=windows go vet ./...
+          GOOS=darwin go vet ./...
       - run: go test -race ./...
         if: runner.os == 'Linux'
       - run: go test ./...
