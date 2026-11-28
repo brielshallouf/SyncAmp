@@ -1,9 +1,9 @@
 name: ci
+# Manual only (Actions tab > ci > Run workflow). It no longer runs on every push, pull request or on a
+# schedule, on the owner's instruction to stop automatic builds. Run `make check` locally instead.
 on:
-  push:
-  pull_request:
-  schedule:
-    - cron: "17 5 * * 1"   # weekly: new advisories can appear without any code change
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

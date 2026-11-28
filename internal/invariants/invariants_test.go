@@ -236,3 +236,39 @@ func sortedKeys(m map[string]bool) []string {
 }
 
 var _ = runtime.GOOS
+
+// RULE (owner's decision, cost): nothing builds automatically. CI and the rolling build are manual
+// (workflow_dispatch); a release is made only by a deliberate version-tag push. Do not add push,
+// pull_request or schedule triggers.
+func TestNoWorkflowRunsAutomatically(t *testing.T) {
+	topKeys := regexp.MustCompile(`(?m)^  ([a-z_]+):`)
+	seen := 0
+	for rel, src := range sources(t, ".yml") {
+		if !strings.HasPrefix(rel, ".github/workflows/") {
+			continue
+		}
+		seen++
+		i := strings.Index(src, "\non:\n")
+		if i < 0 {
+			t.Errorf("%s has no top-level on: block", rel)
+			continue
+		}
+		block := src[i+len("\non:\n"):]
+		if j := regexp.MustCompile(`(?m)^\S`).FindStringIndex(block); j != nil {
+			block = block[:j[0]]
+		}
+		for _, m := range topKeys.FindAllStringSubmatch(block, -1) {
+			trigger := m[1]
+			switch {
+			case trigger == "workflow_dispatch" || trigger == "workflow_call":
+			case trigger == "push" && strings.HasSuffix(rel, "release.yml") && strings.Contains(block, "tags:") && !strings.Contains(block, "branches:"):
+				// a version tag is pushed on purpose: that is the only automatic-looking trigger allowed
+			default:
+				t.Errorf("%s triggers on %q: builds must be manual (workflow_dispatch) or a deliberate release tag. Automatic builds were removed on the owner's instruction (cost)", rel, trigger)
+			}
+		}
+	}
+	if seen < 3 {
+		t.Errorf("expected to inspect the workflow files, saw %d", seen)
+	}
+}

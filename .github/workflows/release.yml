@@ -1,5 +1,5 @@
 name: release
-# Push a tag like v0.1.0 to publish a GitHub Release with every executable attached.
+# A DELIBERATE action, never automatic: push a tag like v0.1.0 to publish a GitHub Release with every executable attached.
 # The README's "latest release" download links then point at it automatically.
 on:
   push:
