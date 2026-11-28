@@ -19,6 +19,7 @@ import (
 	"github.com/brielshallouf/syncamp/internal/config"
 	"github.com/brielshallouf/syncamp/internal/core"
 	"github.com/brielshallouf/syncamp/internal/store"
+	"github.com/brielshallouf/syncamp/internal/svcclient"
 )
 
 // client talks to the running service's API on behalf of the CLI.
@@ -38,6 +39,9 @@ func newClient(cfgPath string) (*client, error) {
 
 func (c *client) do(method, path string, out any) error {
 	req, _ := http.NewRequest(method, c.base+path, nil)
+	if !svcclient.Verify(c.http, c.base, c.token) {
+		return fmt.Errorf("the listener at %s did not prove it is the SyncAmp service (is another program using that port?)", c.base)
+	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -391,6 +395,38 @@ func cmdProfile(cfgPath string, args []string) int {
 		return 2
 	}
 	cfg.Profiles[name] = ov
+	return saveAndReload(cfgPath, cfg)
+}
+
+// cmdWatch adds/removes a folder of Syncrify profiles that SyncAmp should look at.
+func cmdWatch(cfgPath, cmd string, args []string) int {
+	if len(args) != 1 || !filepath.IsAbs(args[0]) {
+		fmt.Fprintf(os.Stderr, "usage: syncamp %s FULL_PATH_TO_PROFILE_FOLDER\n", cmd)
+		return 2
+	}
+	dir := filepath.Clean(args[0])
+	cfg, err := config.LoadRaw(cfgPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	var kept []string
+	have := false
+	for _, d := range cfg.ProfileDirs {
+		if strings.EqualFold(filepath.Clean(d), dir) {
+			have = true
+			if cmd == "unwatch" {
+				continue
+			}
+		}
+		kept = append(kept, d)
+	}
+	if cmd == "watch" && !have {
+		kept = append(kept, dir)
+		fmt.Println("Note: Syncrify profiles can run scripts, and SyncAmp starts backups with the service's rights.\n" +
+			"Only watch a folder that nobody you don't trust can write to.")
+	}
+	cfg.ProfileDirs = kept
 	return saveAndReload(cfgPath, cfg)
 }
 

@@ -48,22 +48,34 @@ python3 -I "$ROOT/tools/screenshots/fake_syncrify.py" "$FAKE" & sleep 1
 history attention; start
 TOKEN="$("$W/syncamp" -config "$W/data/config.json" token)"
 node "$ROOT/tools/screenshots/capture.js" "$PORT" "$TOKEN" attention "$OUT/popover-attention.png"
-node "$ROOT/tools/screenshots/capture.js" "$PORT" "$TOKEN" signin    "$OUT/signin.png"
 stop; history healthy; start
 node "$ROOT/tools/screenshots/capture.js" "$PORT" "$TOKEN" healthy   "$OUT/popover-healthy.png"
 stop
 
 python3 -I - "$OUT" <<'PY' || echo "(Pillow not installed: skipped hero.png)"
 import sys
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 o = sys.argv[1]
-a, b = Image.open(f"{o}/popover-attention.png"), Image.open(f"{o}/popover-healthy.png")
-gap, pad = 56, 56
-h = max(a.height, b.height) + 2 * pad
-c = Image.new("RGB", (a.width + b.width + gap + 2 * pad, h), (238, 240, 250))
-c.paste(a, (pad, pad)); c.paste(b, (pad + a.width + gap, pad))
-c.save(f"{o}/hero.png", optimize=True)  # lossless: palette reduction turns the green status dots teal
-for n in ("popover-attention", "popover-healthy", "signin"):
+R = 32  # window corner radius in image pixels (Windows 11 rounds frameless windows)
+def window(path):
+    im = Image.open(path).convert("RGBA")
+    m = Image.new("L", im.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), R, fill=255)
+    im.putalpha(m)
+    return im
+a, b = window(f"{o}/popover-attention.png"), window(f"{o}/popover-healthy.png")
+gap, pad = 72, 72
+W = a.width + b.width + gap + 2 * pad
+H = max(a.height, b.height) + 2 * pad
+canvas = Image.new("RGBA", (W, H), (236, 238, 250, 255))
+shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+for im, x in ((a, pad), (b, pad + a.width + gap)):
+    s = Image.new("RGBA", im.size, (30, 30, 70, 90)); s.putalpha(im.getchannel("A").point(lambda v: 110 if v else 0))
+    shadow.alpha_composite(s, (x, pad + 14))
+canvas.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(26)))
+canvas.alpha_composite(a, (pad, pad)); canvas.alpha_composite(b, (pad + a.width + gap, pad))
+canvas.convert("RGB").save(f"{o}/hero.png", optimize=True)  # lossless: palette reduction turns the green dots teal
+for n in ("popover-attention", "popover-healthy"):
     Image.open(f"{o}/{n}.png").save(f"{o}/{n}.png", optimize=True)
 PY
 echo "wrote $OUT"; ls -la "$OUT"
