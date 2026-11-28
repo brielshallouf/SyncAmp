@@ -31,6 +31,10 @@ These files come from the most recent build that was published. **Builds no long
 
 **[Step-by-step guide for each system, with troubleshooting →](docs/GETTING-STARTED.md)**
 
+## Feature requests and bug reports
+
+Use **[Issues → New issue](https://github.com/brielshallouf/SyncAmp/issues/new/choose)** and pick *Feature request* or *Bug report*; each is a short form. SyncAmp is a client-side companion, so requests about administering a Syncrify *server* are out of scope. For bugs, `syncamp doctor` and `syncamp status` output (safe to share) helps most.
+
 ## Two modes
 
 The Syncrify client already schedules its own backups (its background service, or Task Scheduler / cron / launchd). So SyncAmp defaults to **monitor** mode and never starts a scheduled backup behind the client's back.

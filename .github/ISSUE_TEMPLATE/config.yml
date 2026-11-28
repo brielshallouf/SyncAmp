@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the getting-started guide first
+    url: https://github.com/brielshallouf/SyncAmp/blob/main/docs/GETTING-STARTED.md
+    about: Most "no profiles found" and "can't connect" problems are covered in the troubleshooting table.

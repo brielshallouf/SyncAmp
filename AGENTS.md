@@ -39,6 +39,12 @@ weaken or delete a test just to get green.
 - Modern, supported dependencies only; releases are checked with `govulncheck`.
 - **No automatic builds.** CI and the rolling build are manual (`workflow_dispatch`); a release happens only when a version tag is pushed. Enforced by `TestNoWorkflowRunsAutomatically`.
 
+## Feature requests
+Requests arrive as GitHub issues (the *Feature request* form). Before building one:
+1. **Scope check:** is it about the Syncrify client on this machine? Server administration is out of scope: say so and stop.
+2. **Does it touch an owner decision or a rule above?** (one download per system, no browser, safe defaults, no automatic builds, etc.) If yes, do not implement it; write the conflict in the issue and ask the owner.
+3. Otherwise: add tests first or alongside, keep the change small, update the docs, run `make check`, and link the issue in the pull request.
+
 ## Layout
 `cmd/syncamp` service + CLI · `cmd/syncamp-app` desktop app · `internal/core` engine · `internal/api` local API ·
 `internal/svcclient` the app's bridge · `internal/native` Windows window · `internal/webui` the UI ·
