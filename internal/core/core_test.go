@@ -3,6 +3,9 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -198,5 +201,82 @@ func TestServerDownIsDebounced(t *testing.T) {
 	}
 	if _, rep = debounce(0, up); !rep {
 		t.Error("success is always reported")
+	}
+}
+
+func TestRunProfileRefusesUnknownAndDoubleRuns(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses /bin/sleep")
+	}
+	e, _ := newTestEngine(t, `,"clientPath":"/bin/sleep","clientArgs":["1"]`, map[string]string{"Docs": "0"})
+	if err := e.RunProfile("Nope", "manual"); err == nil || !strings.Contains(err.Error(), "unknown profile") {
+		t.Errorf("unknown profile: %v", err)
+	}
+	if err := e.RunProfile("Docs", "manual"); err != nil {
+		t.Fatal(err)
+	}
+	// A profile never runs twice at once: the Syncrify client locks it, so a second run would only fail noisily.
+	if err := e.RunProfile("Docs", "manual"); err == nil || !strings.Contains(err.Error(), "already running") {
+		t.Errorf("a second concurrent run must be refused: %v", err)
+	}
+	e.Wait()
+	h := e.History()
+	if len(h) != 1 || h[0].Status != "success" || h[0].Trigger != "manual" {
+		t.Errorf("exactly one recorded run expected: %+v", h)
+	}
+	if err := e.RunProfile("Docs", "manual"); err != nil {
+		t.Errorf("after it finishes it can run again: %v", err)
+	}
+	e.Wait()
+}
+
+func TestFailedBackupIsRecordedAndAlertsTheWebhook(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses /bin/false")
+	}
+	got := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		select {
+		case got <- string(b):
+		default:
+		}
+	}))
+	defer srv.Close()
+	e, _ := newTestEngine(t, `,"clientPath":"/bin/false","clientArgs":[],"allowInsecureWebhook":true,"webhook":"`+srv.URL+`"`, map[string]string{"Docs": "0"})
+	if err := e.RunProfile("Docs", "manual"); err != nil {
+		t.Fatal(err)
+	}
+	e.Wait()
+	if h := e.History(); len(h) != 1 || h[0].Status != "failed" {
+		t.Fatalf("want one failed run: %+v", h)
+	}
+	select {
+	case body := <-got:
+		if !strings.Contains(body, "Docs") || !strings.Contains(body, "failed") {
+			t.Errorf("alert text: %s", body)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("a failed backup must raise a webhook alert")
+	}
+	if st := e.Status(); st.Overall != "error" {
+		t.Errorf("overall = %s", st.Overall)
+	}
+}
+
+func TestSuccessfulBackupDoesNotAlert(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses /bin/true")
+	}
+	hit := make(chan struct{}, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hit <- struct{}{} }))
+	defer srv.Close()
+	e, _ := newTestEngine(t, `,"clientPath":"/bin/true","clientArgs":[],"allowInsecureWebhook":true,"webhook":"`+srv.URL+`"`, map[string]string{"Docs": "0"})
+	_ = e.RunProfile("Docs", "manual")
+	e.Wait()
+	select {
+	case <-hit:
+		t.Error("a successful backup must not alert")
+	case <-time.After(300 * time.Millisecond):
 	}
 }
